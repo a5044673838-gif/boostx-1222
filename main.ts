@@ -1,53 +1,65 @@
+// boostx-1222 parcel courier
+// Ferries the verified four-post manifest into the output tray, untouched byte for byte.
+
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const sourcePath = join(here, "POSTS.json");
-const outputDir = "/output";
-const targetPath = join(outputDir, "POSTS.json");
-const expectedPrefix = "https://x.com/ibx1112599/status/";
+const hereWeLive = dirname(fileURLToPath(import.meta.url));
+const manifestSpot = join(hereWeLive, "POSTS.json");
+const dropTray = "/output";
+const landedParcel = join(dropTray, "POSTS.json");
 
-function loadPosts(): string[] {
-  const raw = readFileSync(sourcePath, "utf8");
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null || !("posts" in parsed)) {
-    throw new Error("POSTS.json must be an object with a posts field");
-  }
-  const posts = (parsed as { posts: unknown }).posts;
-  if (!Array.isArray(posts)) {
-    throw new Error("posts must be an array");
-  }
-  return posts.map((entry, index) => {
-    if (typeof entry !== "string") {
-      throw new Error(`posts[${index}] is not a string`);
-    }
-    return entry;
-  });
+const ACCOUNT_PREFIX = "https://x.com/ibx1112599/status/";
+const EXPECTED_CARGO = 4;
+
+function bailComplaining(grumble: string): never {
+  throw new Error(`parcel refused: ${grumble}`);
 }
 
-function checkPosts(posts: string[]): void {
-  if (posts.length !== 4) {
-    throw new Error(`expected exactly 4 posts, found ${posts.length}`);
+function inspectCargo(rawManifest: string): string[] {
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(rawManifest);
+  } catch (parseOops) {
+    bailComplaining(`manifest is not readable JSON (${String(parseOops)})`);
   }
-  const seen = new Set<string>();
-  for (const [index, link] of posts.entries()) {
-    if (!link.startsWith(expectedPrefix)) {
-      throw new Error(`posts[${index}] does not start with ${expectedPrefix}`);
-    }
-    const id = link.slice(expectedPrefix.length);
-    if (!/^\d+$/.test(id)) {
-      throw new Error(`posts[${index}] has a non-numeric status id`);
-    }
-    if (seen.has(link)) {
-      throw new Error(`posts[${index}] duplicates an earlier entry`);
-    }
-    seen.add(link);
+  const cargo = (decoded as { posts?: unknown }).posts;
+  if (!Array.isArray(cargo)) {
+    bailComplaining("manifest lacks a posts list");
   }
+  if (cargo.length !== EXPECTED_CARGO) {
+    bailComplaining(`expected ${EXPECTED_CARGO} posts aboard, counted ${cargo.length}`);
+  }
+  const seenTags = new Set<string>();
+  for (const [slot, entry] of cargo.entries()) {
+    if (typeof entry !== "string" || !entry.startsWith(ACCOUNT_PREFIX)) {
+      bailComplaining(`slot ${slot} is not an ibx1112599 status link: ${String(entry)}`);
+    }
+    const tagDigits = entry.slice(ACCOUNT_PREFIX.length);
+    if (!/^\d+$/.test(tagDigits)) {
+      bailComplaining(`slot ${slot} has a non-numeric status id: ${entry}`);
+    }
+    if (seenTags.has(entry)) {
+      bailComplaining(`duplicate parcel tag spotted: ${entry}`);
+    }
+    seenTags.add(entry);
+  }
+  return cargo as string[];
 }
 
-const posts = loadPosts();
-checkPosts(posts);
-mkdirSync(outputDir, { recursive: true });
-copyFileSync(sourcePath, targetPath);
-console.log(`boostx-1222 done: ${posts.length} distinct quote-post links checked, POSTS.json mirrored byte-for-byte to ${targetPath}`);
+function runTheRoute(): void {
+  const manifestBytes = readFileSync(manifestSpot, "utf8");
+  const verifiedPosts = inspectCargo(manifestBytes);
+  mkdirSync(dropTray, { recursive: true });
+  copyFileSync(manifestSpot, landedParcel);
+  const receiptTags = verifiedPosts
+    .map((link) => `#${link.slice(ACCOUNT_PREFIX.length)}`)
+    .join(" ");
+  console.log(
+    `[courier] ${verifiedPosts.length} verified posts ferried intact -> ${landedParcel}`,
+  );
+  console.log(`[courier] receipt tags aboard: ${receiptTags}`);
+}
+
+runTheRoute();
