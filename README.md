@@ -1,41 +1,26 @@
 # boostx-1222
 
-[![make.fun bounty](https://make.fun/badge/boost-x-daily-20261222-2000.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000)
+[![bounty](https://make.fun/badge/boost-x-daily-20261222-2000.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000)
 [![rank](https://make.fun/badge/boost-x-daily-20261222-2000/a5044673838-gif/boostx-1222/rank.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000)
 [![reward](https://make.fun/badge/boost-x-daily-20261222-2000/a5044673838-gif/boostx-1222/reward.svg)](https://make.fun/bounty/boost-x-daily-20261222-2000)
 
-This little repo is the entry manifest for the boost-x round dated
-2026-12-22. It collects the four quote posts published for that round in
-one machine-readable list, `POSTS.json`, so the submission can be checked
-without scraping anything by hand.
+A tiny manifest courier for the 2026-12-22 boost-x round. Four quote posts went out from @ibx1112599 that evening, each one quoting a different @makefunai post, each carrying the round's play code, and every quoted original got a like before its quote shipped. This repo simply keeps the receipts: the four links below, plus a script that checks them and hands the list over unchanged.
 
-Each of the four entries quotes a different post from @makefunai and
-carries the round's play code in its text. The original posts being
-quoted were also liked, as the round asks. The four quote posts are:
+## The four receipts
 
 - https://x.com/ibx1112599/status/2135718604524200155
 - https://x.com/ibx1112599/status/2135721368750833937
 - https://x.com/ibx1112599/status/2135723684589601024
 - https://x.com/ibx1112599/status/2135726002554954084
 
-## What is in the manifest
+## Manifest shape
 
-`POSTS.json` is a single JSON object with one field, `posts`, whose value
-is the array of the four quote-post URLs above, in the order they were
-published. Nothing else is stored in the file: no credentials, no tokens,
-just the public links.
+`POSTS.json` is a single object with one key, `posts`, holding the four status links as plain strings in posting order — nothing else rides along.
 
 ## Run it
-
-With Node installed, run:
 
 ```sh
 node main.ts
 ```
 
-The script reads `POSTS.json` next to it, checks that the list holds
-exactly four distinct `https://x.com/ibx1112599/status/...` links, creates
-the `/output` directory when needed, and copies `POSTS.json` to
-`/output/POSTS.json` byte for byte. It prints a one-line summary with the
-number of links verified, and exits non-zero with an error message if any
-check fails.
+The courier reads `POSTS.json` sitting next to it, insists on exactly four distinct @ibx1112599 status links with purely numeric ids, then ferries the file byte for byte to `/output/POSTS.json` (creating `/output` when missing) and prints a receipt line naming all four ids. Anything off-spec makes it refuse the parcel with a nonzero exit.
